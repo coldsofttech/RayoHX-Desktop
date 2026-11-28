@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-28
+
+### Added
+
+- The Windows app and setup are now code-signed in releases.
+
 ## [0.1.0] - 2026-11-27
 
 ### Added

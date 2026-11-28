@@ -7,7 +7,9 @@ It builds the front end and the compiled (Nuitka) rayohx-api and rayohx-desktop 
 ``rayohxd/lib/``. ``--no-build`` freezes the wheels already in the folder, such as the ones a
 release builds with cibuildwheel. With ``--setup`` it also wraps the frozen app in an NSIS setup
 (``installer/windows/setup.nsi``, settings in ``[setup]`` of ``installer/build.toml``) and writes
-``dist/rayohx-desktop-<version>-windows-x64-setup.exe``; that needs NSIS (``makensis``). The
+``dist/rayohx-desktop-<version>-windows-x64-setup.exe``; that needs NSIS (``makensis``). When
+``SIGN_PFX`` and ``SIGN_PASSWORD`` are set, the app and the setup are Authenticode-signed with
+``signtool``; otherwise they stay unsigned. The
 window is for Windows only.
 
 Usage: ``python scripts/build.py [--no-build] [--setup] [--wheels DIR] [--python 3.15]``
@@ -103,6 +105,32 @@ def find_makensis() -> str:
     raise SystemExit("makensis not found. Install NSIS (version in installer/tools.toml).")
 
 
+def find_signtool() -> str:
+    found = shutil.which("signtool")
+    if found:
+        return found
+    kits = Path(os.environ.get("PROGRAMFILES(X86)", "")) / "Windows Kits" / "10" / "bin"
+    candidates = sorted(kits.glob("*/x64/signtool.exe"), reverse=True)
+    if not candidates:
+        raise SystemExit("signtool not found. Install the Windows SDK.")
+    return str(candidates[0])
+
+
+def sign_windows(*files: Path) -> None:
+    """Sign the files with the Authenticode certificate when ``SIGN_PFX`` is set, else skip."""
+    pfx = os.environ.get("SIGN_PFX")
+    if not pfx:
+        print("SIGN_PFX not set: leaving the Windows files unsigned.")
+        return
+    password = os.environ["SIGN_PASSWORD"]
+    for file in files:
+        run(find_signtool(), "sign", "/fd", "SHA256", "/f", pfx, "/p", password,
+            "/tr", os.environ.get("SIGN_TIMESTAMP_URL", "http://timestamp.digicert.com"),
+            "/td", "SHA256", file)  # fmt: skip
+        if os.environ.get("SIGN_TRUSTED"):  # a self-signed certificate fails this check
+            run(find_signtool(), "verify", "/pa", "/v", file)
+
+
 def numeric_version(text: str) -> str:
     numbers = re.findall(r"\d+", text)[:4]
     return ".".join(numbers + ["0"] * (4 - len(numbers)))
@@ -176,6 +204,8 @@ def main() -> None:
     folder = out / NAME
     run(folder / f"{NAME}.exe", "--version")  # the frozen interpreter starts and imports the app
 
+    sign_windows(folder / f"{NAME}.exe")  # before the zip and the setup take a copy
+
     target = args.wheels / f"rayohx-desktop-{version()}-windows-x64.zip"
     target.unlink(missing_ok=True)
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -184,7 +214,9 @@ def main() -> None:
                 archive.write(path, Path(NAME) / path.relative_to(folder))
     print(f"wrote {target}")
     if args.setup:
-        print(f"wrote {build_setup(folder, args.wheels)}")
+        setup = build_setup(folder, args.wheels)
+        sign_windows(setup)
+        print(f"wrote {setup}")
 
 
 if __name__ == "__main__":

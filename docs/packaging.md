@@ -38,6 +38,23 @@ uvx twine check --strict dist/*
 - Silent use: `setup.exe /S [/allusers | /currentuser] [/DESKTOP] [/D=C:\folder]` and `uninstall.exe /S [/PURGE]`.
 - The `freeze` job of `release.yml` and the `build` job of `ci.yml` build the setup, then install it silently, run `rayohxd --version`, uninstall it and check nothing is left (`.github/actions/test-setup`). NSIS is installed by `.github/actions/install-nsis`.
 
+## Signing
+
+The release workflow signs the Windows `rayohxd.exe` and the setup (Authenticode, `signtool`). The app is signed before the zip and the setup take a copy, so all three carry the signature. Without the secrets below the build still runs, unsigned.
+
+| Secret | Value |
+| --- | --- |
+| `SIGNING_PASSWORD` | The password of the PFX. |
+| `WINDOWS_SIGNING_PFX_BASE64` | The code-signing `.pfx`, base64 encoded. |
+
+Add them under Settings > Secrets and variables > Actions. Encode the file with PowerShell:
+`[Convert]::ToBase64String([IO.File]::ReadAllBytes("file.pfx"))`.
+
+- A self-signed certificate still makes Windows warn until it is trusted on a machine. The signature is time-stamped (`SIGN_TIMESTAMP_URL`, DigiCert by default) so it outlives the certificate.
+- Set `SIGN_TRUSTED` when the certificate chains to a trusted root, so the build also runs `signtool verify /pa`; a self-signed certificate fails that check.
+- Never commit the `.pfx`. The workflow writes it to the runner's temp folder and deletes it at the end of the job.
+- To sign a local build, set `SIGN_PFX` and `SIGN_PASSWORD` before running `scripts/build.py`. `signtool` comes from the Windows SDK.
+
 ## Checking a build
 
 - The [smoke test](../scripts/smoke/README.md) builds both wheels in a fresh environment and runs them. It is a manual check on your own machine.
