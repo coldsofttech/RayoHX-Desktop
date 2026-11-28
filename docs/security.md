@@ -39,7 +39,7 @@ When the desktop window mounts the API routes, Cornea's `SecurityMiddleware` gua
 ## What you install
 
 - **Compiled app.** The window and the API are released as a frozen app of compiled modules with no `.py` sources, as a Windows setup and a portable zip attached to a GitHub release. The Windows setup installs into `ColdSoft Technologies\RayoHX Desktop` (per user by default, all users with administrator rights), adds only its own Start Menu and Apps & features entries, never changes `PATH`, and its uninstaller removes only what it installed. The portable zip changes neither `PATH` nor the registry.
-- **Check what you download.** Each release carries `SHA256SUMS.txt`: run `sha256sum --check SHA256SUMS.txt` (or `Get-FileHash` on Windows) before installing. The setup and the zip are not signed.
+- **Check what you download.** Each release carries `SHA256SUMS.txt`: run `sha256sum --check SHA256SUMS.txt` (or `Get-FileHash` on Windows) before installing. The app and the setup are Authenticode-signed when the release has a signing certificate (see [Signing](packaging.md#signing)); check the file Properties > Digital Signatures. A self-signed certificate still shows a Windows warning until you trust it.
 - **Install in an isolated environment.** Use a virtual environment or `pipx`, so the window's dependencies stay apart from your other tools.
 - **Released carefully.** The files are attached only after everything is built and a reviewer approves the `desktop` environment, using the workflow's own token with no stored secret. See [packaging and releasing](packaging.md#releasing).
 
