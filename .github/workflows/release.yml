@@ -73,12 +73,12 @@ jobs:
           name: ui-dist
           path: ${{ env.UI_DIR }}/dist/
       - name: Build the compiled API wheels
-        uses: pypa/cibuildwheel@v4.3.5
+        uses: pypa/cibuildwheel@v4.4.0
         with:
           package-dir: packages/api
           output-dir: dist
       - name: Build the compiled window wheels
-        uses: pypa/cibuildwheel@v4.3.5
+        uses: pypa/cibuildwheel@v4.4.0
         with:
           package-dir: packages/desktop
           output-dir: dist
