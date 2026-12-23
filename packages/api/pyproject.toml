@@ -51,7 +51,7 @@ archs = ["AMD64"]
 
 [dependency-groups]
 dev = [
-  "httpx2>=2.16.2",
+  "httpx2>=2.18.1",
   "mypy>=1.13",
   "pytest>=8.3",
   "pytest-cov>=6.0",
